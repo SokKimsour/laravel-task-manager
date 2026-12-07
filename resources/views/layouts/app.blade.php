@@ -9,9 +9,133 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: #f7f9fa;
             color: #333;
+            margin: 0;
+        }
+
+        /* Guest Layout (Login / Register) */
+        .guest-wrapper {
             max-width: 600px;
             margin: 40px auto;
             padding: 0 16px;
+        }
+
+        /* Authenticated App Shell with Sidebar */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 240px;
+            background: white;
+            border-right: 1px solid #e5e7eb;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: block;
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+            text-decoration: none;
+            margin-bottom: 20px;
+            padding: 0 8px;
+        }
+
+        .sidebar-new-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 12px;
+            border-radius: 6px;
+            color: #4b5563;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            background-color: #f3f4f6;
+            color: #111827;
+        }
+
+        .sidebar-link.active {
+            background-color: #eff6ff;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .sidebar-count {
+            font-size: 12px;
+            background: #f3f4f6;
+            color: #6b7280;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .sidebar-link.active .sidebar-count {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid #e5e7eb;
+            padding-top: 16px;
+            margin-top: 24px;
+        }
+
+        .sidebar-user {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 10px;
+            padding: 0 4px;
+        }
+
+        .sidebar-user strong {
+            display: block;
+            color: #111827;
+            font-size: 14px;
+            margin-top: 2px;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 36px 24px;
+        }
+
+        .main-container {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .app-shell {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e5e7eb;
+            }
         }
 
         .user-bar {
@@ -257,34 +381,81 @@
     </style>
 </head>
 <body>
-    {{-- Top navigation bar shown when logged in --}}
     @auth
-        <div class="user-bar">
-            <span class="user-info">
-                Welcome, <span class="user-name">{{ auth()->user()->name }}</span>
-            </span>
+        @php
+            $userTasks = auth()->user()->tasks();
+            $totalCount = (clone $userTasks)->count();
+            $pendingCount = (clone $userTasks)->where('status', 'pending')->count();
+            $completedCount = (clone $userTasks)->where('status', 'completed')->count();
+        @endphp
 
-            <div style="display: flex; gap: 12px; align-items: center;">
-                <a href="{{ route('tasks.index') }}" style="color: #2563eb; text-decoration: none; font-size: 14px;">My Tasks</a>
+        <div class="app-shell">
+            {{-- Left Sidebar --}}
+            <aside class="sidebar">
+                <div>
+                    <a href="{{ route('tasks.index') }}" class="sidebar-brand">Task Manager</a>
 
-                <form action="{{ route('logout') }}" method="POST" style="margin: 0;">
-                    @csrf
-                    <button type="submit" class="btn-logout">Logout</button>
-                </form>
-            </div>
+                    <a href="{{ route('tasks.create') }}" class="btn sidebar-new-btn">+ New Task</a>
+
+                    <nav class="sidebar-nav">
+                        <a href="{{ route('tasks.index') }}"
+                           class="sidebar-link {{ request()->routeIs('tasks.index') && !request('status') ? 'active' : '' }}">
+                            <span>All Tasks</span>
+                            <span class="sidebar-count">{{ $totalCount }}</span>
+                        </a>
+
+                        <a href="{{ route('tasks.index', ['status' => 'pending']) }}"
+                           class="sidebar-link {{ request('status') === 'pending' ? 'active' : '' }}">
+                            <span>Pending</span>
+                            <span class="sidebar-count">{{ $pendingCount }}</span>
+                        </a>
+
+                        <a href="{{ route('tasks.index', ['status' => 'completed']) }}"
+                           class="sidebar-link {{ request('status') === 'completed' ? 'active' : '' }}">
+                            <span>Completed</span>
+                            <span class="sidebar-count">{{ $completedCount }}</span>
+                        </a>
+                    </nav>
+                </div>
+
+                {{-- User Info & Logout at Bottom --}}
+                <div class="sidebar-footer">
+                    <div class="sidebar-user">
+                        Signed in as
+                        <strong>{{ auth()->user()->name }}</strong>
+                    </div>
+
+                    <form action="{{ route('logout') }}" method="POST" style="margin: 0;">
+                        @csrf
+                        <button type="submit" class="btn-logout" style="width: 100%;">Logout</button>
+                    </form>
+                </div>
+            </aside>
+
+            {{-- Main Page Content --}}
+            <main class="main-content">
+                <div class="main-container">
+                    @if (session('success'))
+                        <div class="alert-success">
+                            {{ session('success') }}
+                        </div>
+                    @endif
+
+                    @yield('content')
+                </div>
+            </main>
         </div>
+    @else
+        {{-- Guest Layout (Login / Register) --}}
+        <main class="guest-wrapper">
+            @if (session('success'))
+                <div class="alert-success">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
     @endauth
-
-    {{-- Flash Success Message --}}
-    @if (session('success'))
-        <div class="alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    {{-- Child View Content injected here --}}
-    <main>
-        @yield('content')
-    </main>
 </body>
 </html>
