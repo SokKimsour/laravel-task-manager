@@ -27,6 +27,10 @@
 
         .sidebar {
             width: 240px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            overflow-y: auto;
             background: white;
             border-right: 1px solid #e5e7eb;
             padding: 24px 16px;
@@ -133,6 +137,8 @@
             }
             .sidebar {
                 width: 100%;
+                height: auto;
+                position: static;
                 border-right: none;
                 border-bottom: 1px solid #e5e7eb;
             }
