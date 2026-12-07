@@ -247,6 +247,13 @@
             background: #f9fafb;
             cursor: not-allowed;
         }
+
+        /* "Showing 1 to 10 of 25 results" spacing */
+        nav .small.text-muted {
+            margin: 12px 0;
+            font-size: 13px;
+            color: #6b7280;
+        }
     </style>
 </head>
 <body>

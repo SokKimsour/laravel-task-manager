@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Task;
 use App\Http\Requests\StoreTaskReguest;
+
 /**
  * Controller: TaskController
  * 
@@ -21,10 +22,23 @@ class TaskController extends Controller
      */
     public function index(Request $request)
     {
-        // Fetch only tasks that belong to the logged-in user through the relationship
-        $tasks = $request->user()->tasks()->latest()->paginate(10);
+        $tasks = $request->user()->tasks()
+            // 1. Search by title or description (only runs if ?search=... is not empty)
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->search;
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
+            // 2. Filter by status (only runs if ?status=pending or ?status=completed)
+            ->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->status);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString(); // Keeps ?search=...&status=... when clicking page 2, 3, etc.
 
-        // Render resources/views/tasks/index.blade.php and pass the $tasks variable to it
         return view('tasks.index', compact('tasks'));
     }
 

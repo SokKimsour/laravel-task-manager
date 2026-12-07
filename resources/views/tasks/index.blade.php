@@ -78,6 +78,29 @@
     <a href="{{ route('tasks.create') }}" class="btn">+ New Task</a>
 </div>
 
+{{-- Search & Status Filter Form --}}
+<form action="{{ route('tasks.index') }}" method="GET" style="display: flex; gap: 10px; margin-bottom: 20px;">
+    <input
+        type="text"
+        name="search"
+        value="{{ request('search') }}"
+        placeholder="Search tasks..."
+        style="flex: 1;"
+    >
+
+    <select name="status" style="width: 140px;" onchange="this.form.submit()">
+        <option value="">All Status</option>
+        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
+        <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
+    </select>
+
+    <button type="submit" class="btn">Filter</button>
+
+    @if (request('search') || request('status'))
+        <a href="{{ route('tasks.index') }}" class="btn btn-secondary">Clear</a>
+    @endif
+</form>
+
 {{-- Task List --}}
 <div class="task-list">
     @forelse ($tasks as $task)
