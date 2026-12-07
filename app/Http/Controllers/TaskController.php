@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Task;
 use App\Http\Requests\StoreTaskReguest;
-use App\Services\TaskService;
 /**
  * Controller: TaskController
  * 
@@ -47,7 +46,7 @@ class TaskController extends Controller
      * Note: StoreTaskReguest validates the request before this method is executed.
      * If validation fails, Laravel automatically redirects back with errors.
      */
-    public function store(StoreTaskReguest $request, TaskService $taskService)
+    public function store(StoreTaskReguest $request)
     {
         // Retrieve sanitized & validated input
         $validated = $request->validated();
@@ -83,10 +82,8 @@ class TaskController extends Controller
      */
     public function update(Request $request, Task $task)
     {
-        // Authorize ownership: fail if the task is not owned by the authenticated user
-        $task = $request->user()
-            ->tasks()
-            ->findOrFail($task->id);
+        // Authorize ownership via TaskPolicy
+        $this->authorize('update', $task);
 
         // Validate updated fields
         $validated = $request->validate([
@@ -108,12 +105,10 @@ class TaskController extends Controller
      * 
      * Handles: DELETE /tasks/{task} (Route: tasks.destroy)
      */
-    public function destroy(Request $request, Task $task)
+    public function destroy(Task $task)
     {
-        // Authorize ownership: fail if the task is not owned by the authenticated user
-        $task = $request->user()
-            ->tasks()
-            ->findOrFail($task->id);
+        // Authorize ownership via TaskPolicy
+        $this->authorize('delete', $task);
 
         // Delete record from database
         $task->delete();
